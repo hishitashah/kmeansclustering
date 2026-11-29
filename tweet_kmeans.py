@@ -5,8 +5,11 @@ Dataset: Health News in Twitter (UCI), file usnewshealth.txt
 Each raw line looks like:  id|timestamp|tweet text
 """
 
+import argparse
 import html
+import random
 import re
+import time
 
 # "https?:" without "//" because retweets are often truncated mid-URL ("http:/…", "http:…")
 URL_RE = re.compile(r"(https?:\S*|www\.\S+)")
@@ -149,19 +152,55 @@ def kmeans(D, k, rng, max_iter=100):
     return labels, centroids, compute_sse(D, labels, centroids), iteration, sse_history
 
 
-if __name__ == "__main__":
-    import random
+def best_of_n(D, k, n_init, seed):
+    # K-means depends on the random starting seeds, so run it n_init times
+    # and keep the run with the lowest SSE.
+    best = None
+    for run in range(n_init):
+        labels, centroids, sse, iters, _ = kmeans(D, k, random.Random(seed + run))
+        if best is None or sse < best[2]:
+            best = (labels, centroids, sse, iters)
+    labels, centroids, sse, iters = best
 
-    raw = load_tweets("usnewshealth.txt")
+    # Renumber clusters from largest to smallest so the output table is easier to read.
+    order = sorted(range(k), key=lambda c: -labels.count(c))
+    new_id = {old: new for new, old in enumerate(order)}
+    labels = [new_id[c] for c in labels]
+    centroids = [centroids[old] for old in order]
+    return labels, centroids, sse, iters
+
+
+def parse_args():
+    p = argparse.ArgumentParser(description="Cluster tweets with Jaccard distance and K-means.")
+    p.add_argument("--file", default="usnewshealth.txt", help="raw tweet file (id|timestamp|text)")
+    p.add_argument("--k", type=int, nargs="+", default=[5, 10, 20, 30, 50], help="K values to run")
+    p.add_argument("--n-init", type=int, default=10, help="random restarts per K; best SSE is kept")
+    p.add_argument("--seed", type=int, default=42, help="base random seed, for reproducible results")
+    return p.parse_args()
+
+
+def main():
+    args = parse_args()
+    start = time.time()
+
+    raw = load_tweets(args.file)
     raw_kept, cleaned, word_sets = preprocess_all(raw)
+    print(f"Loaded {len(raw)} tweets from {args.file}; {len(word_sets)} non-empty after preprocessing")
     D = build_distance_matrix(word_sets)
 
-    labels, centroids, sse, iters, history = kmeans(D, 5, random.Random(42))
-    sizes = [labels.count(c) for c in range(5)]
+    results = []
+    for k in args.k:
+        labels, centroids, sse, iters = best_of_n(D, k, args.n_init, args.seed)
+        sizes = [labels.count(c) for c in range(k)]
+        results.append((k, sse, sizes, labels, centroids))
 
-    print(f"K=5, converged after {iters} iterations")
-    print("SSE per iteration:", [round(s, 2) for s in history])
-    print(f"Final SSE: {sse:.4f}")
-    for c, s in enumerate(sizes, 1):
-        print(f"  {c}: {s} tweets   (centroid: {cleaned[centroids[c - 1]]})")
-    print(f"Sum of sizes: {sum(sizes)} (should be {len(D)})")
+        print(f"\nK = {k}   SSE = {sse:.4f}   (best of {args.n_init} runs)")
+        for c, s in enumerate(sizes, 1):
+            print(f"  {c}: {s} tweets")
+
+    print(f"\nDone in {time.time() - start:.1f}s")
+    return results, raw_kept, cleaned
+
+
+if __name__ == "__main__":
+    main()
