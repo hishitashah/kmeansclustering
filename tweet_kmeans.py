@@ -82,30 +82,86 @@ def build_distance_matrix(word_sets):
     return D
 
 
-if __name__ == "__main__":
-    import time
+def assign_clusters(D, centroids):
+    labels = []
+    for row in D:
+        best_c, best_d = 0, row[centroids[0]]
+        for c in range(1, len(centroids)):
+            d = row[centroids[c]]
+            if d < best_d:
+                best_c, best_d = c, d
+        labels.append(best_c)
+    return labels
 
-    assert jaccard_distance({"a", "b"}, {"a", "b"}) == 0.0
-    assert jaccard_distance({"a", "b"}, {"c", "d"}) == 1.0
-    # intersection {b, c} = 2, union {a, b, c, d} = 4 -> 1 - 2/4 = 0.5
-    assert jaccard_distance({"a", "b", "c"}, {"b", "c", "d"}) == 0.5
-    assert jaccard_distance(set(), set()) == 0.0
-    print("Jaccard sanity checks passed")
+
+def compute_sse(D, labels, centroids):
+    return sum(D[centroids[c]][x] ** 2 for x, c in enumerate(labels))
+
+
+def update_centroid(D, members):
+    # A set of words can't be averaged, so the centroid is the member tweet (medoid)
+    # with the smallest sum of SQUARED distances to the rest of its cluster. Using
+    # squared distance matches the SSE formula, so SSE never goes up between
+    # iterations and the loop is guaranteed to converge.
+    best, best_cost = members[0], float("inf")
+    for m in members:
+        row = D[m]
+        cost = sum(row[x] ** 2 for x in members)
+        if cost < best_cost:
+            best, best_cost = m, cost
+    return best
+
+
+def kmeans(D, k, rng, max_iter=100):
+    n = len(D)
+    centroids = rng.sample(range(n), k)
+    sse_history = []
+
+    for iteration in range(1, max_iter + 1):
+        labels = assign_clusters(D, centroids)
+        sse_history.append(compute_sse(D, labels, centroids))
+
+        clusters = [[] for _ in range(k)]
+        for x, c in enumerate(labels):
+            clusters[c].append(x)
+
+        new_centroids = []
+        for c in range(k):
+            if clusters[c]:
+                new_centroids.append(update_centroid(D, clusters[c]))
+            else:
+                new_centroids.append(None)
+
+        # An empty cluster happens when two seeds are identical tweets (ties go to the
+        # first one). Re-seed it with the tweet that currently fits its cluster worst.
+        for c in range(k):
+            if new_centroids[c] is None:
+                taken = set(x for x in new_centroids if x is not None)
+                far = max((x for x in range(n) if x not in taken),
+                          key=lambda x: D[x][centroids[labels[x]]])
+                new_centroids[c] = far
+
+        if new_centroids == centroids:
+            break
+        centroids = new_centroids
+
+    labels = assign_clusters(D, centroids)
+    return labels, centroids, compute_sse(D, labels, centroids), iteration, sse_history
+
+
+if __name__ == "__main__":
+    import random
 
     raw = load_tweets("usnewshealth.txt")
     raw_kept, cleaned, word_sets = preprocess_all(raw)
-    n = len(word_sets)
-
-    start = time.time()
     D = build_distance_matrix(word_sets)
-    print(f"Built {n}x{n} distance matrix in {time.time() - start:.2f}s")
 
-    pairs = [(D[i][j], i, j) for i in range(n) for j in range(i + 1, n)]
-    exact = sum(1 for d, _, _ in pairs if d == 0.0)
-    print(f"Pairs that are exact duplicates after cleaning (distance 0): {exact}\n")
+    labels, centroids, sse, iters, history = kmeans(D, 5, random.Random(42))
+    sizes = [labels.count(c) for c in range(5)]
 
-    print("5 closest pairs that are NOT exact duplicates:")
-    for d, i, j in sorted(p for p in pairs if p[0] > 0)[:5]:
-        print(f"  distance {d:.3f}")
-        print(f"    {cleaned[i]}")
-        print(f"    {cleaned[j]}")
+    print(f"K=5, converged after {iters} iterations")
+    print("SSE per iteration:", [round(s, 2) for s in history])
+    print(f"Final SSE: {sse:.4f}")
+    for c, s in enumerate(sizes, 1):
+        print(f"  {c}: {s} tweets   (centroid: {cleaned[centroids[c - 1]]})")
+    print(f"Sum of sizes: {sum(sizes)} (should be {len(D)})")
