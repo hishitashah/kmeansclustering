@@ -60,22 +60,52 @@ def preprocess_all(raw_tweets):
     return raw_kept, cleaned, word_sets
 
 
+def jaccard_distance(a, b):
+    union = len(a | b)
+    if union == 0:
+        return 0.0
+    return 1.0 - len(a & b) / union
+
+
+def build_distance_matrix(word_sets):
+    # Computed once and reused by every K-means run. Jaccard is symmetric,
+    # so only the upper triangle is calculated and mirrored.
+    n = len(word_sets)
+    D = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        a = word_sets[i]
+        row = D[i]
+        for j in range(i + 1, n):
+            d = jaccard_distance(a, word_sets[j])
+            row[j] = d
+            D[j][i] = d
+    return D
+
+
 if __name__ == "__main__":
+    import time
+
+    assert jaccard_distance({"a", "b"}, {"a", "b"}) == 0.0
+    assert jaccard_distance({"a", "b"}, {"c", "d"}) == 1.0
+    # intersection {b, c} = 2, union {a, b, c, d} = 4 -> 1 - 2/4 = 0.5
+    assert jaccard_distance({"a", "b", "c"}, {"b", "c", "d"}) == 0.5
+    assert jaccard_distance(set(), set()) == 0.0
+    print("Jaccard sanity checks passed")
+
     raw = load_tweets("usnewshealth.txt")
     raw_kept, cleaned, word_sets = preprocess_all(raw)
-    print(f"Loaded {len(raw)} tweets, {len(raw) - len(raw_kept)} empty after cleaning, "
-          f"{len(raw_kept)} kept\n")
+    n = len(word_sets)
 
-    for i in [0, 1, 2, 3, 4, 10, 50, 200]:
-        print("BEFORE:", raw_kept[i])
-        print("AFTER: ", cleaned[i])
-        print()
+    start = time.time()
+    D = build_distance_matrix(word_sets)
+    print(f"Built {n}x{n} distance matrix in {time.time() - start:.2f}s")
 
-    joined = " ".join(cleaned)
-    print("Leftover checks (all should be False):")
-    print("  '@' present:   ", "@" in joined)
-    print("  '#' present:   ", "#" in joined)
-    print("  'http' present:", "http" in joined)
-    print("  '&amp' present:", "amp" in joined.split())
-    print("  uppercase:     ", joined != joined.lower())
-    print("  'rt' token:    ", "rt" in joined.split())
+    pairs = [(D[i][j], i, j) for i in range(n) for j in range(i + 1, n)]
+    exact = sum(1 for d, _, _ in pairs if d == 0.0)
+    print(f"Pairs that are exact duplicates after cleaning (distance 0): {exact}\n")
+
+    print("5 closest pairs that are NOT exact duplicates:")
+    for d, i, j in sorted(p for p in pairs if p[0] > 0)[:5]:
+        print(f"  distance {d:.3f}")
+        print(f"    {cleaned[i]}")
+        print(f"    {cleaned[j]}")
