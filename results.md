@@ -1,0 +1,11 @@
+# K-means clustering results (Jaccard distance)
+
+Dataset: `usnewshealth.txt` (1400 tweets after preprocessing). Each K is the best of 10 random starts (seed 42). Clusters are numbered from largest to smallest.
+
+| Value of K | SSE | Size of each cluster |
+|---|---|---|
+| 5 | 1110.2091 | 1: 530 tweets<br>2: 334 tweets<br>3: 322 tweets<br>4: 107 tweets<br>5: 107 tweets |
+| 10 | 1071.8652 | 1: 409 tweets<br>2: 243 tweets<br>3: 171 tweets<br>4: 151 tweets<br>5: 87 tweets<br>6: 78 tweets<br>7: 75 tweets<br>8: 65 tweets<br>9: 64 tweets<br>10: 57 tweets |
+| 20 | 1037.3660 | 1: 239 tweets<br>2: 145 tweets<br>3: 102 tweets<br>4: 98 tweets<br>5: 90 tweets<br>6: 85 tweets<br>7: 76 tweets<br>8: 73 tweets<br>9: 71 tweets<br>10: 68 tweets<br>11: 47 tweets<br>12: 45 tweets<br>13: 44 tweets<br>14: 42 tweets<br>15: 41 tweets<br>16: 36 tweets<br>17: 33 tweets<br>18: 27 tweets<br>19: 24 tweets<br>20: 14 tweets |
+| 30 | 1004.8875 | 1: 186 tweets<br>2: 117 tweets<br>3: 78 tweets<br>4: 75 tweets<br>5: 60 tweets<br>6: 59 tweets<br>7: 58 tweets<br>8: 56 tweets<br>9: 56 tweets<br>10: 54 tweets<br>11: 53 tweets<br>12: 46 tweets<br>13: 43 tweets<br>14: 43 tweets<br>15: 39 tweets<br>16: 37 tweets<br>17: 37 tweets<br>18: 34 tweets<br>19: 34 tweets<br>20: 32 tweets<br>21: 32 tweets<br>22: 32 tweets<br>23: 28 tweets<br>24: 25 tweets<br>25: 23 tweets<br>26: 21 tweets<br>27: 14 tweets<br>28: 10 tweets<br>29: 9 tweets<br>30: 9 tweets |
+| 50 | 960.6950 | 1: 113 tweets<br>2: 80 tweets<br>3: 57 tweets<br>4: 51 tweets<br>5: 49 tweets<br>6: 46 tweets<br>7: 46 tweets<br>8: 45 tweets<br>9: 43 tweets<br>10: 41 tweets<br>11: 41 tweets<br>12: 39 tweets<br>13: 38 tweets<br>14: 38 tweets<br>15: 38 tweets<br>16: 36 tweets<br>17: 35 tweets<br>18: 33 tweets<br>19: 32 tweets<br>20: 29 tweets<br>21: 27 tweets<br>22: 26 tweets<br>23: 26 tweets<br>24: 25 tweets<br>25: 23 tweets<br>26: 23 tweets<br>27: 22 tweets<br>28: 22 tweets<br>29: 20 tweets<br>30: 20 tweets<br>31: 19 tweets<br>32: 18 tweets<br>33: 15 tweets<br>34: 15 tweets<br>35: 15 tweets<br>36: 15 tweets<br>37: 15 tweets<br>38: 13 tweets<br>39: 13 tweets<br>40: 12 tweets<br>41: 11 tweets<br>42: 11 tweets<br>43: 10 tweets<br>44: 9 tweets<br>45: 9 tweets<br>46: 8 tweets<br>47: 8 tweets<br>48: 8 tweets<br>49: 6 tweets<br>50: 6 tweets |

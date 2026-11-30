@@ -170,12 +170,54 @@ def best_of_n(D, k, n_init, seed):
     return labels, centroids, sse, iters
 
 
+def write_results_md(path, results, n_tweets, args):
+    lines = [
+        "# K-means clustering results (Jaccard distance)",
+        "",
+        f"Dataset: `{args.file}` ({n_tweets} tweets after preprocessing). "
+        f"Each K is the best of {args.n_init} random starts (seed {args.seed}). "
+        "Clusters are numbered from largest to smallest.",
+        "",
+        "| Value of K | SSE | Size of each cluster |",
+        "|---|---|---|",
+    ]
+    for k, sse, sizes, _, _ in results:
+        size_text = "<br>".join(f"{c}: {s} tweets" for c, s in enumerate(sizes, 1))
+        lines.append(f"| {k} | {sse:.4f} | {size_text} |")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def write_samples_md(path, results, D, cleaned, per_cluster=3):
+    # Evidence for the report: for every cluster, its centroid tweet and the members
+    # closest to it. Mean distance shows how tight the cluster is (0 = all identical).
+    lines = ["# Sample tweets per cluster", "",
+             "Tweets are shown after preprocessing, as the algorithm sees them.", ""]
+    for k, sse, sizes, labels, centroids in results:
+        lines += [f"## K = {k} (SSE = {sse:.4f})", ""]
+        for c in range(k):
+            members = [x for x, lab in enumerate(labels) if lab == c]
+            cen = centroids[c]
+            mean_d = sum(D[cen][x] for x in members) / len(members)
+            lines.append(f"**Cluster {c + 1}** - {sizes[c]} tweets, "
+                         f"mean distance to centroid {mean_d:.3f}")
+            lines.append(f"- centroid: {cleaned[cen]}")
+            nearest = sorted((x for x in members if x != cen), key=lambda x: D[cen][x])
+            for x in nearest[:per_cluster]:
+                lines.append(f"- ({D[cen][x]:.3f}) {cleaned[x]}")
+            lines.append("")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def parse_args():
     p = argparse.ArgumentParser(description="Cluster tweets with Jaccard distance and K-means.")
     p.add_argument("--file", default="usnewshealth.txt", help="raw tweet file (id|timestamp|text)")
     p.add_argument("--k", type=int, nargs="+", default=[5, 10, 20, 30, 50], help="K values to run")
     p.add_argument("--n-init", type=int, default=10, help="random restarts per K; best SSE is kept")
     p.add_argument("--seed", type=int, default=42, help="base random seed, for reproducible results")
+    p.add_argument("--results", default="results.md", help="output file for the results table")
+    p.add_argument("--samples", default="samples.md", help="output file for sample tweets per cluster")
     return p.parse_args()
 
 
@@ -198,8 +240,10 @@ def main():
         for c, s in enumerate(sizes, 1):
             print(f"  {c}: {s} tweets")
 
-    print(f"\nDone in {time.time() - start:.1f}s")
-    return results, raw_kept, cleaned
+    write_results_md(args.results, results, len(word_sets), args)
+    write_samples_md(args.samples, results, D, cleaned)
+    print(f"\nWrote {args.results} and {args.samples}")
+    print(f"Done in {time.time() - start:.1f}s")
 
 
 if __name__ == "__main__":
