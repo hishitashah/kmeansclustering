@@ -72,7 +72,7 @@ Each line is split on the first two `|` characters, and only the tweet text is k
 1. Decode HTML entities, e.g. `&amp;` -> `&` *(extra)*
 2. **Remove URLs** (including retweet URLs cut off mid-link, like `http:/…`)
 3. **Remove any word starting with `@`**, e.g. `@AnnaMedaris`
-4. **Remove the `#` symbol** and keep the word, e.g. `#depression` → `depression`
+4. **Remove the `#` symbol** and keep the word, e.g. `#depression` -> `depression`
 5. **Convert to lowercase**
 6. Strip punctuation *(extra)*. Apostrophes are deleted (`here's` -> `heres`) and other punctuation becomes a space (`office-approved` → `office approved`)
 7. Drop the retweet marker `rt` *(extra)*
