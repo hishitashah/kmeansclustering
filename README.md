@@ -15,6 +15,8 @@ From this folder:
 python3 tweet_kmeans.py
 ```
 
+On Windows, use `python` instead of `python3`.
+
 This runs with the default settings and is the same as:
 
 ```
@@ -30,7 +32,29 @@ python3 tweet_kmeans.py --file usnewshealth.txt --k 5 10 20 30 50 --n-init 10 --
 | `--results` | `results.md` | Where to write the results table |
 | `--samples` | `samples.md` | Where to write sample tweets from each cluster |
 
-The run takes about 3 seconds. It prints the SSE and cluster sizes for each K, then writes the two output files.
+The run takes about 3 seconds. It prints the SSE and cluster sizes for each K, then writes the two output files. Running it overwrites `results.md` and `samples.md` with identical content, because the seed is fixed.
+
+Expected output (first lines):
+
+```
+Loaded 1400 tweets from usnewshealth.txt; 1400 non-empty after preprocessing
+
+K = 5   SSE = 1109.4064   (best of 10 runs)
+```
+
+## Where each assignment requirement is
+
+| Requirement | Where |
+|---|---|
+| Remove tweet id and timestamp | `load_tweets()` |
+| Remove `@` words, `#` symbols, URLs; lowercase | `preprocess()` |
+| Jaccard distance | `jaccard_distance()` |
+| K-means written by hand | `assign_clusters()`, `update_centroid()`, `kmeans()` |
+| Centroid = tweet with minimum distance to the others in its cluster | `update_centroid()` |
+| SSE = Σ dist²(m_i, x) | `compute_sse()` |
+| At least 5 values of K | `--k` default `5 10 20 30 50` |
+| Table of K, SSE, size of each cluster | `results.md` |
+| Report on the results | The PDF report submitted with this code |
 
 ## Files
 
@@ -71,7 +95,7 @@ dist(A, B) = 1 - |A ∩ B| / |A ∪ B|
 
 1. Pick K distinct random tweets as the starting centroids.
 2. Assign every tweet to its nearest centroid.
-3. Update each centroid. A set of words can't be averaged, so the new centroid is the **member tweet with the smallest sum of squared distances to the rest of its cluster** (a medoid). Squared distance matches the SSE formula, so SSE never goes up between iterations and the loop is guaranteed to stop.
+3. Update each centroid. A set of words can't be averaged, so, following the assignment's hint, the new centroid is the **member tweet with the minimum total distance to the other tweets in its cluster** (a medoid).
 4. Repeat steps 2 and 3 until the centroids stop changing, or for at most 100 iterations.
 5. If a cluster ends up empty (this happens when two starting seeds are identical tweets), it is re-seeded with the tweet that is farthest from its own centroid.
 

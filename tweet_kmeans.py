@@ -90,7 +90,7 @@ def update_centroid(D, members):
     best, best_cost = members[0], float("inf")
     for m in members:
         row = D[m]
-        cost = sum(row[x] ** 2 for x in members)
+        cost = sum(row[x] for x in members)
         if cost < best_cost:
             best, best_cost = m, cost
     return best
