@@ -69,12 +69,12 @@ K = 5   SSE = 1109.4064   (best of 10 runs)
 
 Each line is split on the first two `|` characters, and only the tweet text is kept. Then, in this order:
 
-1. Decode HTML entities, e.g. `&amp;` → `&` *(extra)*
+1. Decode HTML entities, e.g. `&amp;` -> `&` *(extra)*
 2. **Remove URLs** (including retweet URLs cut off mid-link, like `http:/…`)
 3. **Remove any word starting with `@`**, e.g. `@AnnaMedaris`
 4. **Remove the `#` symbol** and keep the word, e.g. `#depression` → `depression`
 5. **Convert to lowercase**
-6. Strip punctuation *(extra)*. Apostrophes are deleted (`here's` → `heres`) and other punctuation becomes a space (`office-approved` → `office approved`)
+6. Strip punctuation *(extra)*. Apostrophes are deleted (`here's` -> `heres`) and other punctuation becomes a space (`office-approved` → `office approved`)
 7. Drop the retweet marker `rt` *(extra)*
 
 The **tweet id and timestamp are removed** when the line is split. Steps in bold are the ones the assignment requires. The extras stop the same tweet from looking different because of punctuation or a retweet prefix, e.g. `first:` vs `first`.
