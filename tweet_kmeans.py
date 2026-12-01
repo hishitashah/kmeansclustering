@@ -1,19 +1,10 @@
-"""
-Tweet clustering with Jaccard distance and a hand-written K-means.
-
-Dataset: Health News in Twitter (UCI), file usnewshealth.txt
-Each raw line looks like:  id|timestamp|tweet text
-"""
-
 import argparse
 import html
 import random
 import re
 import time
 
-# "https?:" without "//" because retweets are often truncated mid-URL ("http:/…", "http:…")
 URL_RE = re.compile(r"(https?:\S*|www\.\S+)")
-# Removes the whole token, so "@eatright's" doesn't leave a stray "s" behind
 MENTION_RE = re.compile(r"@\S+")
 APOSTROPHE_RE = re.compile(r"['’]")
 NON_WORD_RE = re.compile(r"[^\w\s]|_")
@@ -26,7 +17,6 @@ def load_tweets(path):
             line = line.strip()
             if not line:
                 continue
-            # maxsplit=2 so a '|' inside the tweet text stays part of the text
             parts = line.split("|", 2)
             if len(parts) < 3:
                 continue
@@ -35,15 +25,11 @@ def load_tweets(path):
 
 
 def preprocess(text):
-    # Order matters: URLs and mentions must go before punctuation is stripped,
-    # otherwise "http://ow.ly/x" would be split into junk words like "http ow ly x".
     text = html.unescape(text)
     text = URL_RE.sub(" ", text)
     text = MENTION_RE.sub(" ", text)
     text = text.replace("#", "")
     text = text.lower()
-    # Apostrophes are deleted ("here's" -> "heres") so contractions stay one word;
-    # every other punctuation mark becomes a space ("office-approved" -> "office approved").
     text = APOSTROPHE_RE.sub("", text)
     text = NON_WORD_RE.sub(" ", text)
     words = [w for w in text.split() if w != "rt"]
@@ -71,8 +57,7 @@ def jaccard_distance(a, b):
 
 
 def build_distance_matrix(word_sets):
-    # Computed once and reused by every K-means run. Jaccard is symmetric,
-    # so only the upper triangle is calculated and mirrored.
+    #computed once and reused by every K-means run.
     n = len(word_sets)
     D = [[0.0] * n for _ in range(n)]
     for i in range(n):
@@ -102,10 +87,6 @@ def compute_sse(D, labels, centroids):
 
 
 def update_centroid(D, members):
-    # A set of words can't be averaged, so the centroid is the member tweet (medoid)
-    # with the smallest sum of SQUARED distances to the rest of its cluster. Using
-    # squared distance matches the SSE formula, so SSE never goes up between
-    # iterations and the loop is guaranteed to converge.
     best, best_cost = members[0], float("inf")
     for m in members:
         row = D[m]
@@ -135,8 +116,6 @@ def kmeans(D, k, rng, max_iter=100):
             else:
                 new_centroids.append(None)
 
-        # An empty cluster happens when two seeds are identical tweets (ties go to the
-        # first one). Re-seed it with the tweet that currently fits its cluster worst.
         for c in range(k):
             if new_centroids[c] is None:
                 taken = set(x for x in new_centroids if x is not None)
@@ -153,8 +132,6 @@ def kmeans(D, k, rng, max_iter=100):
 
 
 def best_of_n(D, k, n_init, seed):
-    # K-means depends on the random starting seeds, so run it n_init times
-    # and keep the run with the lowest SSE.
     best = None
     for run in range(n_init):
         labels, centroids, sse, iters, _ = kmeans(D, k, random.Random(seed + run))
@@ -162,7 +139,7 @@ def best_of_n(D, k, n_init, seed):
             best = (labels, centroids, sse, iters)
     labels, centroids, sse, iters = best
 
-    # Renumber clusters from largest to smallest so the output table is easier to read.
+    #Renumber clusters from largest to smallest so the output table is easier to read.
     order = sorted(range(k), key=lambda c: -labels.count(c))
     new_id = {old: new for new, old in enumerate(order)}
     labels = [new_id[c] for c in labels]
@@ -189,8 +166,6 @@ def write_results_md(path, results, n_tweets, args):
 
 
 def write_samples_md(path, results, D, cleaned, per_cluster=3):
-    # Evidence for the report: for every cluster, its centroid tweet and the members
-    # closest to it. Mean distance shows how tight the cluster is (0 = all identical).
     lines = ["# Sample tweets per cluster", "",
              "Tweets are shown after preprocessing, as the algorithm sees them.", ""]
     for k, sse, sizes, labels, centroids in results:
