@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-URL_RE = re.compile(r"(https?:\S*|www\.\S+)")
+URL_RE = re.compile(r"(https?:\S*|www\.\S+)") 
 MENTION_RE = re.compile(r"@\S+")
 APOSTROPHE_RE = re.compile(r"['’]")
 NON_WORD_RE = re.compile(r"[^\w\s]|_")
