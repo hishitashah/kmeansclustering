@@ -31,8 +31,8 @@ K = 10   SSE = 1080.1662   (best of 10 runs)
 
 It'll also create two new files...
 
-`results.md` : The results table, which includes the value of K, SSE, and the size of each cluster 
-`samples.md` : Which includes, for each cluster, its centroid tweet, the 3 tweets closest to it, and the mean distance to the centroid
+- `results.md` : The results table, which includes the value of K, SSE, and the size of each cluster 
+- `samples.md` : Which includes, for each cluster, its centroid tweet, the 3 tweets closest to it, and the mean distance to the centroid
 
 If these files already exist, the run replaces them.
 
@@ -58,5 +58,3 @@ For example, to run only K = 7 and K = 15:
 ```
 python3 tweet_kmeans.py --k 7 15
 ```
-
-Run `python3 tweet_kmeans.py --help` to see the list of options.
